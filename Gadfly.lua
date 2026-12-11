@@ -62,6 +62,7 @@ frame:SetScript("OnEvent", function(_, event, arg1)
         frame:RegisterEvent("BAG_UPDATE_DELAYED")
         frame:RegisterEvent("UNIT_AURA")
         frame:RegisterEvent("PLAYER_REGEN_ENABLED")
+        frame:RegisterEvent("BAG_UPDATE_COOLDOWN")
         return
     end
 

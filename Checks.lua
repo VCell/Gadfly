@@ -84,6 +84,21 @@ local function CurrentInstanceID()
     return instanceID
 end
 
+local function ItemReady(id)
+    local duration
+    if C_Container and C_Container.GetItemCooldown then
+        local _, d = C_Container.GetItemCooldown(id)
+        duration = d
+    elseif C_Item and C_Item.GetItemCooldown then
+        local _, d = C_Item.GetItemCooldown(id)
+        duration = d
+    else
+        local _, d = GetItemCooldown(id)
+        duration = d
+    end
+    return (not duration) or duration <= 1.5
+end
+
 ------------------------------------------------------------
 -- 复用的小工具
 ------------------------------------------------------------
@@ -110,6 +125,8 @@ local MAGIC_ITEM, MAGIC_BUFF = 275730, 1297774 -- 奥术香炉 / 魔法感知
 local COMMISSION_ITEMS = {13209, 19812, 12846} -- 点击时按此顺序找背包里的第一件并装备
 local COMMISSION_BUFF = 17670 -- 银色黎明委任勋章
 local FOCUS_SPELL = 1225469 -- 潜心研究
+local TRANSMUTE_ARCANITE = 17187 -- 炼金术：奥金锭
+local SALT_ITEM = 15846 -- 请核实：能使用并产出精炼石中盐的物品
 
 -- 副本 instanceID：斯坦索姆 329，通灵学院 289
 local COMMISSION_INSTANCES = {
@@ -188,6 +205,33 @@ ns.Checks = {
         end,
         action = function()
             return SpellAction(FOCUS_SPELL)
+        end
+    }, {
+        key = "arcanite",
+        label = "炼金术：奥金锭可制造",
+        needed = function()
+            return IsKnown(TRANSMUTE_ARCANITE) and SpellReady(TRANSMUTE_ARCANITE)
+        end,
+        icon = function()
+            return SpellIcon(TRANSMUTE_ARCANITE)
+        end,
+        action = function()
+            return SpellAction(TRANSMUTE_ARCANITE)
+        end
+    }, {
+        key = "salt",
+        label = "制皮：精炼石中盐可制造",
+        needed = function()
+            return ItemCount(SALT_ITEM) > 0 and ItemReady(SALT_ITEM)
+        end,
+        icon = function()
+            return ItemIcon(SALT_ITEM) or QUESTION_MARK
+        end,
+        action = function()
+            return {
+                type = "item",
+                item = "item:" .. SALT_ITEM
+            }
         end
     }}
 }
