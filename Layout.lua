@@ -10,6 +10,7 @@ local DEFAULT_POS = {"LEFT", "LEFT", 60, 0} -- point, relativePoint, x, y
 local anchor -- 整体锚点（可拖动）
 local buttons = {} -- key -> 按钮
 local moving = false
+local container -- 战斗中自动隐藏的容器（由安全状态驱动，战斗中也能隐藏）
 
 local function ApplyPosition()
     local p = (GadflyDB and GadflyDB.pos) or DEFAULT_POS
@@ -23,7 +24,7 @@ local function SavePosition()
 end
 
 local function CreateButton(check)
-    local btn = CreateFrame("Button", "GadflyButton_" .. check.key, UIParent, "SecureActionButtonTemplate")
+    local btn = CreateFrame("Button", "GadflyButton_" .. check.key, container, "SecureActionButtonTemplate")
     btn:SetSize(ICON_SIZE, ICON_SIZE)
     btn:RegisterForClicks("LeftButtonUp", "LeftButtonDown") -- 只有左键触发动作
 
@@ -70,6 +71,11 @@ function Layout.Init()
     anchor:SetSize(1, 1)
     anchor:SetMovable(true)
     anchor:SetClampedToScreen(true)
+
+    container = CreateFrame("Frame", nil, UIParent, "SecureHandlerStateTemplate")
+    container:SetSize(1, 1)
+    container:SetPoint("CENTER")
+    RegisterStateDriver(container, "visibility", "[combat] hide; show")
     ApplyPosition()
 
     for _, check in ipairs(ns.Checks.list) do

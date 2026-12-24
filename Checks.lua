@@ -2,7 +2,7 @@
 -- 每个检测项：
 --   key     唯一标识（也是设置项的键）
 --   label   显示名（设置面板 / 鼠标提示）
---   needed()  返回 true 表示"需要提醒"
+--   needed()  返回 true 表示"需要提醒"；抛出错误表示"这一项当前读不到可靠数据"，会被跳过
 --   icon()    返回图标贴图
 --   action()  （可选）返回左键点击时的安全属性表，如 {type="spell", spell=名字}
 -- 以后加新提醒，往 list 里再加一项即可。
@@ -11,71 +11,57 @@ local ADDON, ns = ...
 local QUESTION_MARK = 134400 -- INV_Misc_QuestionMark
 
 ------------------------------------------------------------
--- 兼容层（两种客户端 API 都兼容）
+-- API 封装（只面向无限服客户端 16001）
 ------------------------------------------------------------
-local function SpellInfo(id)
-    if C_Spell and C_Spell.GetSpellInfo then
-        local info = C_Spell.GetSpellInfo(id)
-        if info then
-            return info.name, info.iconID
-        end
-        return nil
+-- 战斗 / 首领战 / PvP 中，光环和冷却数据可能是"受限值"，读不到真实数据。
+-- 此时不能把"读不到"当成"没有 buff / 冷却完毕"，所以在读取前先判断：
+--   C_Secrets.ShouldAurasBeSecret()     光环查询通常会返回受限值
+--   C_Secrets.ShouldCooldownsBeSecret() 冷却查询通常会返回受限值
+-- 为 true 时抛出错误，Gadfly.lua 里的 pcall 会跳过这一项（既不提醒，也不误判）。
+-- 注意：C_Secrets.HasSecretRestrictions() 表示"这个客户端是否启用了受限机制"（构建级开关），
+--       不是"当前是否受限"，所以不能用来做这个判断。
+local function CheckAurasReadable()
+    if C_Secrets.ShouldAurasBeSecret() then
+        error("aura data is secret", 0)
     end
-    local name, _, icon = GetSpellInfo(id)
-    return name, icon
+end
+
+local function CheckCooldownsReadable()
+    if C_Secrets.ShouldCooldownsBeSecret() then
+        error("cooldown data is secret", 0)
+    end
+end
+
+local function SpellInfo(id)
+    local info = C_Spell.GetSpellInfo(id)
+    if info then
+        return info.name, info.iconID
+    end
+    return nil
 end
 
 local function IsKnown(id)
-    if C_SpellBook and C_SpellBook.IsSpellKnown then
-        return C_SpellBook.IsSpellKnown(id)
-    end
-    if IsPlayerSpell then
-        return IsPlayerSpell(id)
-    end
-    return IsSpellKnown(id)
+    return C_SpellBook.IsSpellKnown(id)
 end
 
 local function HasAuraID(id)
-    if C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID then
-        return C_UnitAuras.GetPlayerAuraBySpellID(id) ~= nil
-    end
-    for i = 1, 40 do
-        local name, _, _, _, _, _, _, _, _, spellId = UnitAura("player", i, "HELPFUL")
-        if not name then
-            break
-        end
-        if spellId == id then
-            return true
-        end
-    end
-    return false
+    CheckAurasReadable()
+    return C_UnitAuras.GetPlayerAuraBySpellID(id) ~= nil
 end
 
 local function ItemCount(id)
-    if C_Item and C_Item.GetItemCount then
-        return C_Item.GetItemCount(id)
-    end
-    return GetItemCount(id)
+    return C_Item.GetItemCount(id)
 end
 
 local function ItemIcon(id)
-    if C_Item and C_Item.GetItemInfoInstant then
-        local _, _, _, _, icon = C_Item.GetItemInfoInstant(id)
-        return icon
-    end
-    local _, _, _, _, icon = GetItemInfoInstant(id)
+    local _, _, _, _, icon = C_Item.GetItemInfoInstant(id)
     return icon
 end
 
 local function SpellReady(id)
-    local duration
-    if C_Spell and C_Spell.GetSpellCooldown then
-        local info = C_Spell.GetSpellCooldown(id)
-        duration = info and info.duration
-    else
-        local _, d = GetSpellCooldown(id)
-        duration = d
-    end
+    CheckCooldownsReadable()
+    local info = C_Spell.GetSpellCooldown(id)
+    local duration = info and info.duration
     return (not duration) or duration <= 1.5 -- 1.5 秒以内视为公共冷却，不算冷却中
 end
 
@@ -85,17 +71,8 @@ local function CurrentInstanceID()
 end
 
 local function ItemReady(id)
-    local duration
-    if C_Container and C_Container.GetItemCooldown then
-        local _, d = C_Container.GetItemCooldown(id)
-        duration = d
-    elseif C_Item and C_Item.GetItemCooldown then
-        local _, d = C_Item.GetItemCooldown(id)
-        duration = d
-    else
-        local _, d = GetItemCooldown(id)
-        duration = d
-    end
+    CheckCooldownsReadable()
+    local _, duration = C_Container.GetItemCooldown(id)
     return (not duration) or duration <= 1.5
 end
 

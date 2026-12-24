@@ -55,12 +55,8 @@ local function BuildPanel()
     panel:SetScript("OnShow", RefreshBoxes)
     panel.refresh = RefreshBoxes -- 旧版设置界面使用
 
-    if Settings and Settings.RegisterCanvasLayoutCategory then
-        local category = Settings.RegisterCanvasLayoutCategory(panel, panel.name)
-        Settings.RegisterAddOnCategory(category)
-    elseif InterfaceOptions_AddCategory then
-        InterfaceOptions_AddCategory(panel)
-    end
+    local category = Settings.RegisterCanvasLayoutCategory(panel, panel.name)
+    Settings.RegisterAddOnCategory(category)
 end
 
 ns.Settings = {
