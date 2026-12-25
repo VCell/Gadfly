@@ -11,6 +11,7 @@ local anchor -- 整体锚点（可拖动）
 local buttons = {} -- key -> 按钮
 local moving = false
 local container -- 战斗中自动隐藏的容器（由安全状态驱动，战斗中也能隐藏）
+local gate -- 普通框体：由 Lua 控制整体显隐，战斗中也能操作，用来在状态刷新完成前保持隐藏
 
 local function ApplyPosition()
     local p = (GadflyDB and GadflyDB.pos) or DEFAULT_POS
@@ -24,7 +25,7 @@ local function SavePosition()
 end
 
 local function CreateButton(check)
-    local btn = CreateFrame("Button", "GadflyButton_" .. check.key, container, "SecureActionButtonTemplate")
+    local btn = CreateFrame("Button", "GadflyButton_" .. check.key, gate, "SecureActionButtonTemplate")
     btn:SetSize(ICON_SIZE, ICON_SIZE)
     btn:RegisterForClicks("LeftButtonUp", "LeftButtonDown") -- 只有左键触发动作
 
@@ -76,10 +77,25 @@ function Layout.Init()
     container:SetSize(1, 1)
     container:SetPoint("CENTER")
     RegisterStateDriver(container, "visibility", "[combat] hide; show")
+
+    gate = CreateFrame("Frame", nil, container)
+    gate:SetSize(1, 1)
+    gate:SetPoint("CENTER")
+    gate:Hide() -- 第一次刷新完成之前保持隐藏
+
     ApplyPosition()
 
     for _, check in ipairs(ns.Checks.list) do
         CreateButton(check)
+    end
+end
+
+-- 整体显示/隐藏。战斗中也可以调用（只操作普通框体，不碰安全按钮本身）。
+function Layout.SetShown(shown)
+    if shown then
+        gate:Show()
+    else
+        gate:Hide()
     end
 end
 
