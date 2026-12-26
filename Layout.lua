@@ -1,5 +1,6 @@
 -- Layout.lua：图标布局（横向排列）、左键触发、右键拖动整体并保存位置
 local ADDON, ns = ...
+local L = ns.L
 
 local Layout = {}
 ns.Layout = Layout
@@ -55,8 +56,8 @@ local function CreateButton(check)
     -- 鼠标提示
     btn:HookScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:SetText(check.label)
-        GameTooltip:AddLine("左键点击解决，右键拖动可移动位置", 0.7, 0.7, 0.7)
+        GameTooltip:SetText(check.label())
+        GameTooltip:AddLine(L["Left-click to resolve, right-drag to move"], 0.7, 0.7, 0.7)
         GameTooltip:Show()
     end)
     btn:HookScript("OnLeave", function()

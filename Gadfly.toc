@@ -1,12 +1,13 @@
-## Interface: 11509, 16001
+## Interface: 16001
 ## Title: Gadfly
 ## Title-zhCN: 小提醒
-## Notes: Out-of-combat reminder icons (gathering tracking, Magic Sense, Argent Dawn Commission, Focused Research).
-## Notes-zhCN: 战斗外事务提醒（采矿/采药搜索、魔法感知、银色黎明委任勋章、潜心研究）。
-## Version: 0.3
-## Author: VCell
+## Notes: Out-of-combat reminder icons (gathering tracking, Magic Sense, Argent Dawn Commission, Focused Research, transmute / mooncloth / salt cooldowns).
+## Notes-zhCN: 战斗外事务提醒（采矿/采药搜索、魔法感知、银色黎明委任勋章、潜心研究、奥金锭/月布/盐的冷却）。
+## Version: 0.5
+## Author: 骋界 骑
 ## SavedVariables: GadflyDB
 
+Locales.lua
 Settings.lua
 Checks.lua
 Layout.lua

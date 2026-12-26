@@ -1,12 +1,13 @@
 -- Checks.lua：所有检测项
 -- 每个检测项：
 --   key     唯一标识（也是设置项的键）
---   label   显示名（设置面板 / 鼠标提示）
+--   label() 返回显示名（设置面板 / 鼠标提示）；法术、物品名取自游戏本身，所以自动适配客户端语言
 --   needed()  返回 true 表示"需要提醒"；抛出错误表示"这一项当前读不到可靠数据"，会被跳过
 --   icon()    返回图标贴图
 --   action()  （可选）返回左键点击时的安全属性表，如 {type="spell", spell=名字}
 -- 以后加新提醒，往 list 里再加一项即可。
 local ADDON, ns = ...
+local L = ns.L
 
 local QUESTION_MARK = 134400 -- INV_Misc_QuestionMark
 
@@ -38,6 +39,21 @@ local function SpellInfo(id)
         return info.name, info.iconID
     end
     return nil
+end
+
+-- 法术名（取自游戏，随客户端语言变化；取不到时退回 ID）
+local function SpellName(id)
+    return (SpellInfo(id)) or ("spell " .. id)
+end
+
+-- 物品名（取自游戏；还没缓存时先请求加载，下次刷新就能拿到）
+local function ItemName(id)
+    local name = C_Item.GetItemNameByID(id)
+    if not name then
+        C_Item.RequestLoadItemDataByID(id)
+        return "item " .. id
+    end
+    return name
 end
 
 local function IsKnown(id)
@@ -103,6 +119,7 @@ local COMMISSION_ITEMS = {13209, 19812, 12846} -- 点击时按此顺序找背包
 local COMMISSION_BUFF = 17670 -- 银色黎明委任勋章
 local FOCUS_SPELL = 1225469 -- 潜心研究
 local TRANSMUTE_ARCANITE = 17187 -- 炼金术：奥金锭
+local MOONCLOTH = 18560 -- 裁缝：月布
 local SALT_ITEM = 15846 -- 请核实：能使用并产出精炼石中盐的物品
 
 -- 副本 instanceID：斯坦索姆 329，通灵学院 289
@@ -114,7 +131,9 @@ local COMMISSION_INSTANCES = {
 ns.Checks = {
     list = {{
         key = "mining",
-        label = "采矿：未开启搜索矿点",
+        label = function()
+            return L["Mining: %s is not active"]:format(SpellName(FIND_MINERALS))
+        end,
         needed = function()
             return IsKnown(FIND_MINERALS) and not HasAuraID(FIND_MINERALS)
         end,
@@ -126,7 +145,9 @@ ns.Checks = {
         end
     }, {
         key = "herbs",
-        label = "采药：未开启搜索草药",
+        label = function()
+            return L["Herbalism: %s is not active"]:format(SpellName(FIND_HERBS))
+        end,
         needed = function()
             return IsKnown(FIND_HERBS) and not HasAuraID(FIND_HERBS)
         end,
@@ -138,7 +159,9 @@ ns.Checks = {
         end
     }, {
         key = "magic",
-        label = "魔法感知：使用奥术香炉",
+        label = function()
+            return L["%s: use %s"]:format(SpellName(MAGIC_BUFF), ItemName(MAGIC_ITEM))
+        end,
         needed = function()
             return ItemCount(MAGIC_ITEM) > 0 and not HasAuraID(MAGIC_BUFF)
         end,
@@ -153,7 +176,9 @@ ns.Checks = {
         end
     }, {
         key = "commission",
-        label = "银色黎明委任勋章：未装备",
+        label = function()
+            return L["%s: not equipped"]:format(SpellName(COMMISSION_BUFF))
+        end,
         needed = function()
             return COMMISSION_INSTANCES[CurrentInstanceID()] and not HasAuraID(COMMISSION_BUFF)
         end,
@@ -173,7 +198,9 @@ ns.Checks = {
         end
     }, {
         key = "focus",
-        label = "潜心研究：技能可用",
+        label = function()
+            return L["Ready to use: %s"]:format(SpellName(FOCUS_SPELL))
+        end,
         needed = function()
             return IsKnown(FOCUS_SPELL) and SpellReady(FOCUS_SPELL)
         end,
@@ -185,7 +212,9 @@ ns.Checks = {
         end
     }, {
         key = "arcanite",
-        label = "炼金术：奥金锭可制造",
+        label = function()
+            return L["Ready to craft: %s"]:format(SpellName(TRANSMUTE_ARCANITE))
+        end,
         needed = function()
             return IsKnown(TRANSMUTE_ARCANITE) and SpellReady(TRANSMUTE_ARCANITE)
         end,
@@ -196,8 +225,24 @@ ns.Checks = {
             return SpellAction(TRANSMUTE_ARCANITE)
         end
     }, {
+        key = "mooncloth",
+        label = function()
+            return L["Ready to craft: %s"]:format(SpellName(MOONCLOTH))
+        end,
+        needed = function()
+            return IsKnown(MOONCLOTH) and SpellReady(MOONCLOTH)
+        end,
+        icon = function()
+            return SpellIcon(MOONCLOTH)
+        end,
+        action = function()
+            return SpellAction(MOONCLOTH)
+        end
+    }, {
         key = "salt",
-        label = "制皮：精炼石中盐可制造",
+        label = function()
+            return L["Ready to use: %s"]:format(ItemName(SALT_ITEM))
+        end,
         needed = function()
             return ItemCount(SALT_ITEM) > 0 and ItemReady(SALT_ITEM)
         end,
