@@ -120,7 +120,7 @@ local COMMISSION_BUFF = 17670 -- 银色黎明委任勋章
 local FOCUS_SPELL = 1225469 -- 潜心研究
 local TRANSMUTE_ARCANITE = 17187 -- 炼金术：奥金锭
 local MOONCLOTH = 18560 -- 裁缝：月布
-local SALT_ITEM = 15846 -- 请核实：能使用并产出精炼石中盐的物品
+local SALT_ITEM = 15846 -- 筛盐器（Salt Shaker），名称和 ID 已核实
 
 -- 副本 instanceID：斯坦索姆 329，通灵学院 289
 local COMMISSION_INSTANCES = {
@@ -160,7 +160,7 @@ ns.Checks = {
     }, {
         key = "magic",
         label = function()
-            return L["%s: use %s"]:format(SpellName(MAGIC_BUFF), ItemName(MAGIC_ITEM))
+            return L["%s: %s is not active"]:format(SpellName(MAGIC_BUFF), ItemName(MAGIC_ITEM))
         end,
         needed = function()
             return ItemCount(MAGIC_ITEM) > 0 and not HasAuraID(MAGIC_BUFF)

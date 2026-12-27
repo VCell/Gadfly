@@ -22,7 +22,7 @@ if GetLocale() == "zhCN" then
     -- 提醒项（%s 会被替换成游戏里的法术 / 物品名，所以英文和中文客户端都能显示正确名字）
     L["Mining: %s is not active"] = "采矿：未开启%s"
     L["Herbalism: %s is not active"] = "采药：未开启%s"
-    L["%s: use %s"] = "%s：使用%s"
+    L["%s: %s is not active"] = "%s：未开启%s"
     L["%s: not equipped"] = "%s：未装备"
     L["Ready to use: %s"] = "可使用：%s"
     L["Ready to craft: %s"] = "可制造：%s"
