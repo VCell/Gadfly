@@ -12,7 +12,7 @@ local anchor -- 整体锚点（可拖动）
 local buttons = {} -- key -> 按钮
 local moving = false
 local container -- 战斗中自动隐藏的容器（由安全状态驱动，战斗中也能隐藏）
-local gate -- 普通框体：由 Lua 控制整体显隐，战斗中也能操作，用来在状态刷新完成前保持隐藏
+local gate -- 用来控制整体透明度（战斗中也能改透明度），在状态刷新完成前保持透明
 
 local function ApplyPosition()
     local p = (GadflyDB and GadflyDB.pos) or DEFAULT_POS
@@ -82,7 +82,7 @@ function Layout.Init()
     gate = CreateFrame("Frame", nil, container)
     gate:SetSize(1, 1)
     gate:SetPoint("CENTER")
-    gate:Hide() -- 第一次刷新完成之前保持隐藏
+    gate:SetAlpha(0) -- 第一次刷新完成之前保持透明
 
     ApplyPosition()
 
@@ -91,12 +91,13 @@ function Layout.Init()
     end
 end
 
--- 整体显示/隐藏。战斗中也可以调用（只操作普通框体，不碰安全按钮本身）。
+-- 整体显示/隐藏，用透明度实现。战斗中也可以调用：
+-- 有安全按钮作为子框体的框体，战斗中不能 Show/Hide，但可以改透明度。
 function Layout.SetShown(shown)
     if shown then
-        gate:Show()
+        gate:SetAlpha(1)
     else
-        gate:Hide()
+        gate:SetAlpha(0)
     end
 end
 
